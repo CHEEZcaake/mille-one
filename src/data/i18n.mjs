@@ -8,6 +8,7 @@ const T = {
   meta_categories: ['Alle categorieën van Millé One op een rij, van supermarkt tot elektronica.', 'All Millé One categories in one place, from groceries to electronics.'],
   meta_desc: ['Boodschappen, apparaten, elektronica, beauty en meer. Gratis bezorging vanaf € 29.', 'Groceries, appliances, electronics, beauty and more. Free delivery from €29.'],
   skip: ['Naar de inhoud', 'Skip to content'],
+  demo_notice: ['Demo · Bestellen is uitgeschakeld', 'Demo · Orders are disabled'],
   promo1: ['Gratis bezorging vanaf € 29', 'Free delivery from €29'],
   promo2: ['Elke dag zes nieuwe dagdeals, 15% korting', 'Six new daily deals, 15% off'],
   promo3: ['Eerste bestelling? 10% korting met code MILLE10', 'First order? 10% off with code MILLE10'],

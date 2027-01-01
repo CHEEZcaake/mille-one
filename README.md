@@ -4,12 +4,19 @@ Hollanda için iki dilli (NL, EN) mağaza ön yüzü. Bağımlılık yok: Node 2
 
 ```
 node build.mjs            dist/ klasörünü üretir
+node build.mjs --pages    dist-pages/ klasöründe GitHub Pages demosunu üretir
 node serve.mjs            http://localhost:4173 (PORT ve DIST ortam değişkenleri)
 node --test               bütün testler
 node build.mjs --live --origin=https://alanadi.nl    yayın derlemesi
 ```
 
 `dist/` her derlemede silinip yeniden yazılır. İçinde elle değişiklik yapmayın.
+
+## GitHub Pages
+
+[Herkese açık demo](https://cheezcaake.github.io/mille-one/) için Pages kaynağı `gh-pages` dalının köküdür. Güncellemek için `node build.mjs --pages` ve `node --test test/pages.test.mjs` çalıştırın. Ardından yalnızca `dist-pages/` içeriğini `.nojekyll` dahil bu dala gönderin. `main` dalını güncellemek tek başına demoyu değiştirmez.
+
+Demo, `/mille-one/` altında çalışır. Sipariş ve ödeme sayfaları oluşturulmaz. Arama motorları için `noindex` kullanılır. Gerçek mağazanın yayın kontrolleri ayrı tutulur.
 
 ## Klasörler
 

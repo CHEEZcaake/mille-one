@@ -1,4 +1,5 @@
 /dist/
+/dist-pages/
 /test/.chrome-*/
 node_modules/
 __pycache__/

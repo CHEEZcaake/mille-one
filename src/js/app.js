@@ -88,7 +88,10 @@ function seen(skip) { const s = $('[data-seen]'); if (!s) return; const l = ids(
 
 // Sepete ekleme ve yan panel
 let buying = false; addEventListener('pageshow', () => { buying = false; });
-let miniId; const toCo = (t, label = T.checkout) => `<a class="btn red" ${blocked(t) ? 'aria-disabled="true"' : `href="${url('checkout/')}"`}>${label}</a>`; // satışa kapalı satır varken ödemeye geçilmez
+let miniId;
+const toCo = (t, label = T.checkout) => document.body.hasAttribute('data-demo')
+  ? `<span class="note">${T.demo_notice}</span>`
+  : `<a class="btn red" ${blocked(t) ? 'aria-disabled="true"' : `href="${url('checkout/')}"`}>${label}</a>`;
 function miniHead() { const t = sum(), l = t.lines.find(x => lid(x) === miniId), h = $('[data-mh]'); if (h) h.innerHTML = `${l ? `<div class="line-i">${thumb(l.product.id, 80)}<div><b>${esc(l.product.name)}</b><p>${l.qty} × ${money(l.unit)} ${lineTags(l)}</p></div></div>` : ''}${ship(t)}${toCo(t)}<a class="btn line" href="${url('cart/')}">${T.view_cart} (${t.count})</a>`; }
 function mini(id) {
   const p = prod(miniId = id), t = sum(), free = x => !x.off && !t.lines.some(y => y.product.id === x.id), rel = [...new Set([...(p.goesWith || []).map(i => byId.get(i)), ...PRODUCTS.filter(x => x.cat === p.cat)])].filter(x => x && x.id !== p.id && free(x)).slice(0, 2), el = $('[data-mini]');
@@ -128,7 +131,7 @@ $('[data-pcform]').addEventListener('submit', e => { e.preventDefault(); const i
 {
   const as = $$('.promo a'); let k = 0; const go = n => { as[k].hidden = true; k = (k + n + as.length) % as.length; as[k].hidden = false; };
   $$('.promo button').forEach(b => b.addEventListener('click', () => { clearInterval(t); go(+b.dataset.dir); }));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t = calm ? 0 : setInterval(() => { if (innerWidth > 1000 && !$('.promo').matches(':hover,:focus-within')) go(1); }, 6000);
+  const calm = as.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches; let t = calm ? 0 : setInterval(() => { if (innerWidth > 1000 && !$('.promo').matches(':hover,:focus-within')) go(1); }, 6000);
   const mb = $('[data-mega]'), mg = $('#mega'), set = o => { mg.hidden = !o; mb.setAttribute('aria-expanded', o); };
   mb.addEventListener('click', e => { set(mg.hidden); if (!mg.hidden && !e.detail) $('a', mg)?.focus(); });
   mg.addEventListener('focusout', e => { if (e.relatedTarget && !mg.contains(e.relatedTarget) && e.relatedTarget !== mb) set(false); });
@@ -210,7 +213,8 @@ const PAGES = {
     $$('[data-fclose]').forEach(b => b.addEventListener('click', () => shut(true))); document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(true); }); matchMedia('(min-width:62.5625em)').addEventListener('change', () => shut());
   },
   pdp() {
-    const ld = $('script[type="application/ld+json"]'), j = JSON.parse(ld.textContent); j.offers.price = (quote2(byId.get(j.sku)).price / 100).toFixed(2); ld.textContent = JSON.stringify(j);
+    const ld = $('script[type="application/ld+json"]'), j = JSON.parse(ld.textContent);
+    if (j.offers) { j.offers.price = (quote2(byId.get(j.sku)).price / 100).toFixed(2); ld.textContent = JSON.stringify(j); }
     const o = $('[data-qty]'), st = $$('[data-step]'), set = n => { o.textContent = n; st[0].disabled = n < 2; st[1].disabled = n > 9; }; if (o) set(1); st.forEach(b => b.addEventListener('click', () => set(+o.textContent + +b.dataset.step)));
     const im = $('[data-stage]'), th = $$('[data-shot]'); th.forEach(b => b.addEventListener('click', () => { im.src = b.dataset.shot; th.forEach(x => x.setAttribute('aria-pressed', x === b)); }));
     const cut = $('[data-cut]'); if (cut) { const left = () => { const n = now(), m = 23 * 60 - n.getHours() * 60 - n.getMinutes(), h = Math.floor(m / 60); cut.hidden = m <= 0; cut.textContent = fill(T.cut, { t: h ? fill(T.hm, { h, m: m % 60 }) : `${m} min` }); }; left(); setInterval(left, 20000); }

@@ -21,11 +21,11 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${l}" href="${origin}/${l}/${p
 <link rel="stylesheet" href="/site.css?v=${v}">
 ${head}<script type="module" src="/js/app-${lang}.js?v=${v}"></script>
 </head>
-<body data-page="${page}">
+<body data-page="${page}"${c.pages ? ' data-demo' : ''}>
 <a class="skip" href="#main">${T.skip}</a>
 <div class="top"><div class="wrap">
 <details class="lang"><summary>${icon('globe')}<span>${lang.toUpperCase()}</span><span class="lang-n">${T.lang_name}</span></summary><ul>${LANGS.map(l => `<li><a href="/${l}/${path}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="true"' : ''}>${names[l]}</a></li>`).join('')}</ul></details>
-<div class="promo" data-promo><button type="button" data-dir="-1" aria-label="${T.prev}">${icon('left')}</button><div>${promos.map(([i, t, h], k) => `<a href="${u(h)}"${k ? ' hidden' : ''}>${icon(i)}${t}</a>`).join('')}</div><button type="button" data-dir="1" aria-label="${T.next}">${icon('right')}</button></div>
+${c.pages ? `<div class="promo">${T.demo_notice}</div>` : `<div class="promo" data-promo><button type="button" data-dir="-1" aria-label="${T.prev}">${icon('left')}</button><div>${promos.map(([i, t, h], k) => `<a href="${u(h)}"${k ? ' hidden' : ''}>${icon(i)}${t}</a>`).join('')}</div><button type="button" data-dir="1" aria-label="${T.next}">${icon('right')}</button></div>`}
 <a class="top-help" href="${u('help/')}">${icon('help')}${T.help}</a>
 </div></div>
 <header class="head"><div class="wrap">
