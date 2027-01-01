@@ -1,11 +1,19 @@
-import { addLine, setQty, removeLine, totals, validateCoupon, searchProducts, filterSort, priceOf, dealIds, dealEndsAt, formatPrice, validateAddress, normalizePostcode, createStorage, skuOf, splitSku, lineBlock } from './store.js';
+import { addLine, setQty, removeLine, totals, validateCoupon, searchProducts, filterSort, priceOf, dealIds, dealEndsAt, formatPrice, validateAddress, normalizePostcode, deliveryDate, createStorage, skuOf, splitSku, lineBlock } from './store.js';
+import { createRemoteStorage } from './remote.js';
 import { binHtml, MAX_QTY, card, ph, icon, esc, fill, price, priceBlock, perUnit } from './card.js';
-// LANG, T, CATS, PRODUCTS derleme sırasında başa eklenir
+// SERVER, LANG, T, CATS, PRODUCTS derleme sırasında başa eklenir
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const db = createStorage(), byId = new Map(PRODUCTS.map(p => [p.id, p])), url = s => `/${LANG}/${s}`, money = c => formatPrice(c, LANG);
+const db = SERVER ? createRemoteStorage({ onFailure: serverFailure }) : createStorage();
+if (SERVER) {
+  T.e_store = T.server_error;
+  T.co_place = T.server_place;
+  try { await db.ready; } catch { serverUnavailable(); }
+}
+const firstOrder = () => !db.loadOrders().some(o => !SERVER || ['paid', 'authorized'].includes(o.status));
+const byId = new Map(PRODUCTS.map(p => [p.id, p])), url = s => `/${LANG}/${s}`, money = c => formatPrice(c, LANG);
 const now = () => new Date(), quote2 = p => priceOf(p, { products: PRODUCTS, now: now() });
 let delivery = 'home';
-const sum = () => totals(db.loadCart(), PRODUCTS, { now: now(), coupon: db.loadCoupon(), delivery, firstOrder: !db.loadOrders().length });
+const sum = () => totals(db.loadCart(), PRODUCTS, { now: now(), coupon: db.loadCoupon(), delivery, firstOrder: firstOrder() });
 const say = m => { const t = $('[data-toast]'), top = $('dialog[open]') || document.body; if (t.parentElement !== top) top.append(t); // açık pencerenin arkasında kalmasın
   t.textContent = m; t.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => t.classList.remove('on'), 2600); };
 
@@ -26,17 +34,9 @@ function chosen(id) {
 }
 const put = c => db.saveCart(c) || (say(T.e_store), false);
 
-// Hollanda'da teslimat yapılmayan resmî günler: sabit olanlar, Koningsdag ve Paskalya'ya bağlı pazartesi, Hemelvaart, Pinksteren
-function closed(d) {
-  const y = d.getFullYear(), k = `${d.getMonth()}-${d.getDate()}`, f = Math.floor; if (!d.getDay() || ['0-1', '11-25', '11-26'].includes(k)) return true;
-  if (k === (new Date(y, 3, 27).getDay() ? '3-27' : '3-26')) return true;
-  const g = y % 19, c = f(y / 100), h = (c - f(c / 4) - f((8 * c + 13) / 25) + 19 * g + 15) % 30, i = h - f(h / 28) * (1 - f(29 / (h + 1)) * f((21 - g) / 11)), l = i - (y + f(y / 4) + i + 2 - c + f(c / 4)) % 7, m = 3 + f((l + 40) / 44);
-  return [1, 39, 50].includes(Math.round((new Date(y, d.getMonth(), d.getDate()) - new Date(y, m - 1, l + 28 - 31 * f(m / 4))) / 864e5));
-}
 // Teslim günü: pazar ve tatiller atlanır, 23.00'ten sonra bir gün kayar
 function eta(days) {
-  const d = now(); if (d.getHours() >= 23) d.setDate(d.getDate() + 1);
-  while (days > 0) { d.setDate(d.getDate() + 1); if (!closed(d)) days--; }
+  const d = deliveryDate(days, now());
   const tm = now(); tm.setDate(tm.getDate() + 1);
   return { date: d, soon: d.toDateString() === tm.toDateString(), text: d.toLocaleDateString(T.locale, { weekday: 'short', day: 'numeric', month: 'short' }) };
 }
@@ -72,7 +72,7 @@ function pick(id, n) {
   count(); if (page === 'cart') renderCart(); if ($('#mini').open) miniHead(); say(n < 1 ? T.removed : had ? fill(T.in_cart, { n }) : T.added);
 }
 function count() { const n = db.loadCart().reduce((a, l) => a + (prod(l.id) ? l.qty : 0), 0), all = $$('[data-count]'); for (const b of all) { b.hidden = !n; b.textContent = n; b.parentElement.setAttribute('aria-label', n ? `${T.cart} (${n})` : T.cart); } bins(); }
-function postcode() { const p = db.loadPostcode(); if (p) for (const e of $$('[data-pc]')) e.textContent = e.closest('.pc') ? `${T.deliver_to} ${p}` : p; }
+function postcode() { const p = db.loadPostcode(); for (const e of $$('[data-pc]')) e.textContent = p ? (e.closest('.pc') ? `${T.deliver_to} ${p}` : p) : T.set_pc; }
 const cards = (list, o = {}) => list.map(p => card(p, { T, lang: LANG, q: quote2(p), ...o })).join('');
 const step = (id, qty) => `<div class="step" role="group" aria-label="${T.qty}"><button type="button" data-set="${id}" data-q="${qty - 1}" aria-label="${T.less}"${qty < 2 ? ' disabled' : ''}>${icon('minus')}</button><output>${qty}</output><button type="button" data-set="${id}" data-q="${qty + 1}" aria-label="${T.plus}"${qty > 9 ? ' disabled' : ''}>${icon('plus')}</button></div>`;
 const ship = t => `<p class="ship">${t.toFree && t.shipping ? fill(T.to_free, { x: money(t.toFree) }) : T.is_free}<i style="--p:${t.toFree ? Math.min(100, 100 - t.toFree / 29) : 100}%"></i></p>`;
@@ -89,8 +89,8 @@ function seen(skip) { const s = $('[data-seen]'); if (!s) return; const l = ids(
 // Sepete ekleme ve yan panel
 let buying = false; addEventListener('pageshow', () => { buying = false; });
 let miniId;
-const toCo = (t, label = T.checkout) => document.body.hasAttribute('data-demo')
-  ? `<span class="note">${T.demo_notice}</span>`
+const toCo = (t, label = T.checkout) => document.body.hasAttribute('data-demo') || (SERVER && !db.available)
+  ? `<span class="note">${SERVER ? T.server_unavailable : T.demo_notice}</span>`
   : `<a class="btn red" ${blocked(t) ? 'aria-disabled="true"' : `href="${url('checkout/')}"`}>${label}</a>`;
 function miniHead() { const t = sum(), l = t.lines.find(x => lid(x) === miniId), h = $('[data-mh]'); if (h) h.innerHTML = `${l ? `<div class="line-i">${thumb(l.product.id, 80)}<div><b>${esc(l.product.name)}</b><p>${l.qty} × ${money(l.unit)} ${lineTags(l)}</p></div></div>` : ''}${ship(t)}${toCo(t)}<a class="btn line" href="${url('cart/')}">${T.view_cart} (${t.count})</a>`; }
 function mini(id) {
@@ -110,7 +110,7 @@ document.addEventListener('click', e => {
   if (d.bq) { const id = b.closest('[data-bin]').dataset.bin; pick(id, qtyIn(id) + +d.bq); }
   else if (d.add && b.classList.contains('plus')) pick(d.add, qtyIn(d.add) + 1);
   else if (d.add) { const id = page === 'pdp' && 'useqty' in d ? chosen(d.add) : d.add; if (id) add(id, 'useqty' in d ? +$('[data-qty]').textContent : 1); }
-  else if (d.buy) { if (buying) return; const id = chosen(d.buy); if (!id) return; if (stop(id)) return say(T.closed); buying = true; const n = +$('[data-qty]').textContent, over = qtyIn(id) + n > QMAX; if (put(addLine(db.loadCart(), id, n))) { count(); if (over) say(fill(T.max_qty, { n: QMAX })); setTimeout(() => { location.href = url('checkout/'); }, over ? 1600 : 0); } else buying = false; }
+  else if (d.buy) { if (buying) return; const id = chosen(d.buy); if (!id) return; if (stop(id)) return say(T.closed); buying = true; const n = +$('[data-qty]').textContent, over = qtyIn(id) + n > QMAX; if (put(addLine(db.loadCart(), id, n))) { count(); if (over) say(fill(T.max_qty, { n: QMAX })); setTimeout(async () => { if (!SERVER || await db.flush()) location.href = url('checkout/'); else buying = false; }, over ? 1600 : 0); } else buying = false; }
   else if (d.fav) { const was = db.loadFavs().includes(d.fav); db.toggleFav(d.fav); const on = db.loadFavs().includes(d.fav); if (on === was) say(T.e_store); for (const x of $$(`[data-fav="${d.fav}"]`)) x.setAttribute('aria-pressed', on); if (page === 'favorites' || page === 'account') { const k = $$('[data-favs] [data-fav]').findIndex(x => x.dataset.fav === d.fav); renderFavs(); const n = $$('[data-favs] [data-fav]'), h = $('h1'); h.tabIndex = -1; (n[Math.min(Math.max(k, 0), n.length - 1)] || h).focus({ preventScroll: true }); } }
   else if (d.open) { const g = $('#' + d.open); g.showModal(); const i = $('input', g); if (i) { i.value = db.loadPostcode() || ''; i.removeAttribute('aria-invalid'); $('#pce').textContent = ''; i.focus(); } }
   else if ('close' in d) b.closest('dialog').close();
@@ -162,7 +162,7 @@ const rows = t => `<dl><div><dt>${T.subtotal}</dt><dd>${money(t.subtotal)}</dd><
 let recode = f => renderCart(f);
 const codeBox = code => `<form class="code" data-code><label for="code">${T.coupon}</label><input id="code" name="code" autocomplete="off" value="${esc(code || db.loadCoupon() || '')}"><button class="btn line" type="submit">${T.apply}</button>${db.loadCoupon() ? `<button class="tl" type="button" data-cdel>${T.coupon_del}</button>` : ''}<p role="status" data-cmsg></p></form>`;
 function bindCode() {
-  $('[data-code]')?.addEventListener('submit', e => { e.preventDefault(); const v = $('#code').value.trim(), c = validateCoupon(v, { firstOrder: !db.loadOrders().length }), used = !c.ok && validateCoupon(v).ok; if ((c.ok || !v) && db.saveCoupon(c.ok ? c.code : null) === false) return say(T.e_store); if (!v) return recode('#code'); $('#code').value = v; recode('#code'); $('#code').setAttribute('aria-invalid', !c.ok); const m = $('[data-cmsg]'); m.className = c.ok ? 'save' : 'err'; m.textContent = c.ok ? fill(T.coupon_ok, { c: c.code }) : used ? T.coupon_used : T.coupon_bad; });
+  $('[data-code]')?.addEventListener('submit', e => { e.preventDefault(); const v = $('#code').value.trim(), c = validateCoupon(v, { firstOrder: firstOrder() }), used = !c.ok && validateCoupon(v).ok; if ((c.ok || !v) && db.saveCoupon(c.ok ? c.code : null) === false) return say(T.e_store); if (!v) return recode('#code'); $('#code').value = v; recode('#code'); $('#code').setAttribute('aria-invalid', !c.ok); const m = $('[data-cmsg]'); m.className = c.ok ? 'save' : 'err'; m.textContent = c.ok ? fill(T.coupon_ok, { c: c.code }) : used ? T.coupon_used : T.coupon_bad; });
 }
 function renderCart(focus) {
   const el = $('[data-cart]'); if (!el) return; const t = sum(), code = $('#code')?.value;
@@ -172,7 +172,7 @@ function renderCart(focus) {
   if (focus) (($(focus, el) && !$(focus, el).disabled ? $(focus, el) : $('h1', el))).focus({ preventScroll: true });
   bindCode();
 }
-const order = o => `<div class="ord"><b>${fill(T.ty_nr, { n: esc(o.nr) })}</b><b>${money(o.total)}</b><span>${new Date(o.date).toLocaleDateString(T.locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span><span>${o.delivery === 'pickup' ? T['pt_' + o.point] || T.pickup : T.home_del}${o.eta ? ', ' + new Date(o.eta).toLocaleDateString(T.locale, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</span>${T['p_' + o.pay] ? `<span>${T['p_' + o.pay]}</span>` : ''}<div>${o.lines.filter(l => prod(l.id)).map(l => { const p = prod(l.id); return `<a href="${url(`p/${p.id}/`)}" class="ord-l">${thumb(p.id, 64)}<span>${+l.qty} × <b>${esc(p.brand)}</b> ${esc(p.name)} ${lineTags({ product: p, size: splitSku(l.id).size })}</span></a>`; }).join('')}</div></div>`;
+const order = o => `${o.status === 'pending' && page !== 'order' ? `<p class="note">${T.server_pending}</p>` : ''}<div class="ord"><b>${fill(T.ty_nr, { n: esc(o.nr) })}</b><b>${money(o.total)}</b><span>${new Date(o.date).toLocaleDateString(T.locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span><span>${o.delivery === 'pickup' ? T['pt_' + o.point] || T.pickup : T.home_del}${o.eta ? ', ' + new Date(o.eta).toLocaleDateString(T.locale, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</span>${T['p_' + o.pay] ? `<span>${T['p_' + o.pay]}</span>` : ''}<div>${o.lines.filter(l => prod(l.id)).map(l => { const p = prod(l.id); return `<a href="${url(`p/${p.id}/`)}" class="ord-l">${thumb(p.id, 64)}<span>${+l.qty} × <b>${esc(p.brand)}</b> ${esc(p.name)} ${lineTags({ product: p, size: splitSku(l.id).size })}</span></a>`; }).join('')}</div></div>`;
 
 const page = document.body.dataset.page;
 const PAGES = {
@@ -223,6 +223,7 @@ const PAGES = {
   },
   cart() { renderCart(); const c = new Set(db.loadCart().map(l => splitSku(l.id).id)), r = $('[data-recs]'), fit = [...c].flatMap(i => byId.get(i)?.goesWith || []), best = [...PRODUCTS].sort((a, b) => b.best - a.best).map(p => p.id); r.innerHTML = cards([...new Set([...fit, ...best])].filter(i => byId.has(i) && !byId.get(i).off && !c.has(i)).slice(0, 6).map(i => byId.get(i))); paint(r); },
   checkout() {
+    if (SERVER && !db.available) return;
     const only = $$('.f-houseNumber,.f-street,.f-city'), adr = $('[data-adr]'), pts = $('[data-points]'), pick = () => { const p = f.delivery.value === 'pickup'; pts.hidden = pts.disabled = !p; for (const x of only) { x.hidden = p; $('input', x).disabled = p; } adr.hidden = p; };
     const f = $('[data-co]'), s = $('[data-sum]'); let pc = db.loadPostcode(), ownPc = false; if (pc) f.postcode.value = pc;
     // Teslimat ve ödeme seçimi dil değişince de kalır. Ad ve adres hiçbir depoya yazılmaz.
@@ -248,15 +249,29 @@ const PAGES = {
       if (!t.count && db.loadOrders()[0]?.nr !== last) { location.replace(url('order/')); return false; } // bu sepet zaten sipariş edildi (geri tuşu veya başka sekme)
       draw(); if (t.count) say(T.co_changed); return false; };
     const mark = (k, er) => { const i = f.elements[k]; i.setAttribute('aria-invalid', !!er); $('#e-' + k).textContent = er ? T['e_' + er] : ''; };
+    reloadCheckout = () => {
+      if (!f.isConnected) { if (db.loadCart().length) location.reload(); return; }
+      if (!db.available) { f.inert = true; s.replaceChildren(); return; }
+      draw();
+    };
     f.id = 'cof'; draw(); addEventListener('storage', check); addEventListener('focus', check); addEventListener('pageshow', e => { if (e.persisted) { busy = false; check(); } }); f.addEventListener('change', e => { if (picks.includes(e.target.name)) keep(); if (e.target.name === 'delivery') { pick(); draw(); savePc(); } }); pick();
     f.addEventListener('focusout', e => { const k = e.target.name; if ($('#e-' + k) && (e.target.value || k === 'phone')) mark(k, validateAddress(Object.fromEntries(new FormData(f)), { pickup: f.delivery.value === 'pickup' })[k]); });
     f.addEventListener('submit', async e => {
       e.preventDefault(); if (busy) return; const d = Object.fromEntries(new FormData(f)), up = delivery === 'pickup', er = validateAddress(d, { pickup: up }), ks = ['name', 'email', 'phone', 'postcode', ...(up ? [] : ['houseNumber', 'street', 'city'])]; ks.forEach(k => mark(k, er[k])); const bad = ks.find(k => er[k]); if (bad) return f.elements[bad].focus();
       if (!ask.hidden) return $('[data-pcnew]').focus(); if (!check()) return; const t = sum(); if (blocked(t)) return say(T.off_line); const nr = 'M1-' + Date.now().toString(36).toUpperCase().slice(-6); if (!t.count) return draw(); // Formdaki ad ve adres yalnız placeOrder'ın ikinci değeriyle gider, tarayıcıda saklanmaz
+      if (SERVER) {
+        busy = true;
+        try {
+          await db.placeOrder(t, d);
+          if (db.pendingOrder) location.href = url('order/?nr=' + encodeURIComponent(db.pendingOrder.nr));
+        } finally { busy = false; }
+        return;
+      }
       busy = true; const ok = await db.placeOrder({ nr, date: new Date().toISOString(), total: t.total, delivery, pay: d.pay, ...(up ? { point: d.point } : {}), eta: eta(t.lines.every(l => l.product.express) ? 1 : 3).date.toISOString(), lines: t.lines.map(l => ({ id: lid(l), qty: l.qty })) }, d).catch(() => false); if (ok === false) { busy = false; return say(T.e_store); } // başarıda kilit açılmaz, ikinci basış yok sayılır
       if (!up) db.savePostcode(d.postcode); const got = Object.fromEntries(t.lines.map(l => [lid(l), l.qty])); db.saveCart(db.loadCart().map(l => ({ ...l, qty: l.qty - (got[l.id] || 0) })).filter(l => l.qty > 0)); db.saveCoupon(null); try { sessionStorage.removeItem(KEEP); } catch { /* oturum deposu kapalı */ } // başka sekmede o sırada eklenenler sepette kalır
       location.href = url('order/');
     });
+    f.inert = false;
   },
   async compare() {
     const el = $('[data-compare]'), u = [...new Set((new URLSearchParams(location.search).get('ids') || '').split(','))].filter(i => byId.has(i)).slice(0, CMAX), own = ids('compare'), l = cmpL ??= (cmpLink = !!u.length && u.join() !== own.join()) ? u : own, only = l.length > 1 && el.classList.contains('only'); el.classList.toggle('only', only); history.replaceState(null, '', location.pathname + (l.length ? '?ids=' + l : ''));
@@ -266,13 +281,55 @@ const PAGES = {
     el.innerHTML = `${l.length > 1 ? `<label class="ck"><input type="checkbox" data-diff${only ? ' checked' : ''}><span>${T.cmp_only}</span></label>` : ''}${l.length > 1 && keys.filter(k => k !== 'condition' && k !== 'color' && l.every(i => S.items[i][k] != null)).length < 2 ? `<p class="note">${T.cmp_mix}</p>` : ''}<div class="cmp-w" tabindex="0" role="region" aria-label="${T.compare}"><table style="--n:${l.length}"><thead><tr><td></td>${ps.map(p => `<th scope="col"><div class="cmp-h"><button class="x" type="button" data-cmp="${p.id}" aria-label="${T.remove}: ${esc(p.name)}">${icon('x')}</button><a href="${url(`p/${p.id}/`)}">${thumb(p.id, 160)}<b>${esc(p.brand)}</b> ${esc(p.name)}</a><div data-price="${p.id}">${priceBlock(quote2(p), T, LANG)}</div>${p.content ? `<p class="note" data-unit="${p.id}">${perUnit(quote2(p).price, p.content, T, LANG)}</p>` : ''}${p.off ? `<p class="gone">${T.closed}</p>` : p.sizes ? `<a class="btn dark sm" href="${url(`p/${p.id}/`)}">${T.pick_size}</a>` : `<button class="btn dark sm" type="button" data-add="${p.id}">${T.add}</button>`}</div></th>`).join('')}</tr></thead><tbody>${keys.map(k => `<tr${diff(k) ? '' : ' class="same"'}><th scope="row"><span>${esc(S.labels[k])}</span></th>${l.map(i => S.items[i][k] == null ? `<td class="na">${T.na}</td>` : `<td>${esc(S.items[i][k]).replace(/(transparantie|transparency|ruisonder)(?=[a-z]{4})/gi, "$1&shy;")}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     $('[data-diff]')?.addEventListener('change', e => el.classList.toggle('only', e.target.checked));
   },
-  order() { const o = db.loadOrders()[0]; $('[data-order]').innerHTML = o ? `<h1>${T.ty_title}</h1>${order(o)}<p>${T.ty_sub}</p><p style="margin-top:20px"><a class="btn dark" href="${url('')}">${T.keep}</a></p>` : `<div class="none"><h1>${T.ty_none}</h1><a class="btn dark" href="${url('')}">${T.keep}</a></div>`; },
+  order() {
+    const nr = new URLSearchParams(location.search).get('nr'), list = db.loadOrders();
+    const o = SERVER && nr ? list.find(entry => entry.nr === nr) : list[0];
+    const pending = o?.status === 'pending';
+    $('[data-order]').innerHTML = o ? `<h1>${pending ? T.server_pending : T.ty_title}</h1>${order(o)}<p>${pending ? T.server_saved : T.ty_sub}</p><p style="margin-top:20px"><a class="btn dark" href="${url('')}">${T.keep}</a></p>` : `<div class="none"><h1>${T.ty_none}</h1><a class="btn dark" href="${url('')}">${T.keep}</a></div>`;
+  },
   favorites: renderFavs,
   account() { renderFavs(); const l = db.loadOrders(); $('[data-orders]').innerHTML = l.length ? l.map(order).join('') : `<p>${T.ty_none}.</p>`; },
 };
+let reloadCheckout = () => {};
 count(); postcode(); if (page === 'home') seen(); PAGES[page]?.(); paint(); tray(); rails();
 const sync = () => { count(); postcode(); onPc(false); renderCart(); tray(); if ($('#mini').open) miniHead(); if (page === 'home') seen(); if ($('[data-favs]')) renderFavs(); paint(document, true); };
-db.ready.then(sync, () => {}); // API bağdaştırıcısında ilk veri sonradan gelir
+function serverUnavailable() {
+  if ($('[data-unavailable]')) return;
+  for (const button of $$('[data-buy], [data-add], [data-fav]')) button.disabled = true;
+  const notice = document.createElement('p');
+  notice.className = 'wrap note';
+  notice.dataset.unavailable = '';
+  notice.setAttribute('role', 'alert');
+  notice.textContent = T.server_unavailable;
+  $('#main').prepend(notice);
+}
+function serverChanged() {
+  sync();
+  if (page === 'account' || page === 'order') PAGES[page]();
+  reloadCheckout();
+}
+function serverFailure(status) {
+  if (!db.available) serverUnavailable();
+  serverChanged();
+  say(status === 409 ? T.server_conflict : T.server_error);
+}
+if (SERVER) {
+  const refresh = async () => {
+    if (!db.available) return;
+    try { if (await db.refresh()) serverChanged(); } catch { say(T.server_unavailable); }
+  };
+  addEventListener('focus', refresh);
+  addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  // Wait for outstanding updates before same-tab navigation.
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('a[href]');
+    if (!db.busy || !link || event.defaultPrevented || event.button || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey || link.target || link.origin !== location.origin) return;
+    event.preventDefault();
+    const href = link.href;
+    if (await db.flush()) location.href = href;
+  });
+} else db.ready.then(sync);
 addEventListener('storage', sync); addEventListener('pageshow', e => { if (e.persisted) { if ($('#mini').open) $('#mini').close(); sync(); } });
 // Gece yarısı fırsatlar değişir: açık sayfadaki fiyatlar yenilenir (ana sayfa ve ödeme bunu kendisi yapar)
 // 23.00'te kesim saati geçer: teslim günleri yenilenir

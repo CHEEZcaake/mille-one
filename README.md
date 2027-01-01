@@ -1,11 +1,13 @@
 # Millé One web mağazası
 
-Hollanda için iki dilli (NL, EN) mağaza ön yüzü. Bağımlılık yok: Node 22 veya üstü yeterli, `npm install` gerekmez.
+Hollanda için iki dilli (NL, EN) mağaza ve SQLite ile çalışan deneme sunucusu. Node.js 22.16+ gerekir. Harici npm paketi yok.
 
 ```
 node build.mjs            dist/ klasörünü üretir
 node build.mjs --pages    dist-pages/ klasöründe GitHub Pages demosunu üretir
 node serve.mjs            http://localhost:4173 (PORT ve DIST ortam değişkenleri)
+npm run start:server      http://127.0.0.1:4180 (SQLite ve API)
+npm run db:backup         çalışan veritabanının doğrulanmış yedeği
 node --test               bütün testler
 node build.mjs --live --origin=https://alanadi.nl    yayın derlemesi
 ```
@@ -36,14 +38,13 @@ Demo, `/mille-one/` altında çalışır. Sipariş ve ödeme sayfaları oluştur
 | `tools/gorsel/` | Ürün görseli üretim araçları, anlatımı `docs/GORSEL_REHBERI.md` |
 | `docs/BACKEND.md`, `docs/openapi.yaml` | Sunucu tarafının sözleşmesi |
 
-## Backend geliştiricisi için
+## Kalıcı veri ile çalışmak
 
-Başlangıç noktası `docs/BACKEND.md`. Kısaca:
+`npm run start:server` ayrı bir `dist-server/` üretir. İlk açılışta `var/mille.sqlite` oluşturulur. Sepet, favoriler, kupon, posta kodu ve ödeme bekleyen deneme siparişleri 30 günlük misafir oturumuna bağlıdır. Tarayıcıdaki karşılaştırma listesi ve son görüntülenenler cihazda kalır. Önceden kaydedilmiş yerel siparişler sunucuya gönderilmez.
 
-1. Tarayıcı bütün sepet, favori ve sipariş işlemlerini `createStorage()` üzerinden yapar (`src/js/store.js`). Şu an yerel tarayıcı deposunu kullanır; API bağdaştırıcısı aynı işlevleri verir.
-2. Sipariş `db.placeOrder(order, form)` ile gönderilir. `form` ad, e-posta, adres ve ödeme seçimini taşır, tarayıcıda saklanmaz.
-3. Tarayıcıdan gelen fiyat, indirim ve kargo tutarına güvenmeyin. Sunucu bunları yeniden hesaplamalı.
-4. Ödeme sağlayıcısı, stok, müşteri hesabı, e-posta gönderimi ve kargo takibi henüz bağlı değil.
+Sunucuda deneme için kurgusal bilgiler kullanın. Ödeme, stok rezervasyonu, üyelik girişi ve gönderim bağlı değildir. Veri klasörünü, ortam dosyasını ve yedekleri herkese açık Git deposunun dışında tutun. [Sunucu kurulumu ve geri yükleme](docs/SERVER.md) ile [API sözleşmesini](docs/openapi.yaml) inceleyin.
+
+`npm start` ve GitHub Pages statik modda kalır. Bu modlar SQLite'a bağlanmaz.
 
 ## Yayına çıkmadan önce
 

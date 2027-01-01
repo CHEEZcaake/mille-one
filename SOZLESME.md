@@ -1,6 +1,6 @@
 # Millé One mağaza: ortak teknik sözleşme
 
-Bağımlılıksız statik site. `node build.mjs` çıktıyı `dist/` klasörüne yazar. Tarayıcı kodu saf ES modülüdür.
+Bağımlılıksız statik site ve [SQLite deneme sunucusu](docs/SERVER.md). `node build.mjs` çıktıyı `dist/` klasörüne yazar. `--server` ile `dist-server/` ve HTTP veri katmanı kullanılır. Tarayıcı kodu saf ES modülüdür.
 Diller: `nl` (varsayılan), `en`. Tüm para tutarları **tam sayı sent** olarak tutulur.
 
 ## Ürün kaydı

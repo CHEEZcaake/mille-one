@@ -1,10 +1,10 @@
 # Millé One | Backend teslimi
 
-NL/EN mağaza bugün statik çalışır. Siparişler tarayıcıya yazılır. Ödeme, stok rezervasyonu ve gerçek kullanıcı oturumu henüz yoktur. [OpenAPI 3.1](openapi.yaml) önerilen `/api/v1` sözleşmesidir. Dosya bağımlılıksız okunabilmesi için YAML’ın JSON alt kümesini kullanır.
+Yerel statik önizleme ve GitHub Pages tarayıcı deposunu kullanır. [Sunuculu önizleme](SERVER.md) SQLite ve misafir oturumlarıyla çalışır. [OpenAPI 3.1](openapi.yaml) dosyası `/api/v1` sözleşmesini YAML’ın JSON alt kümesiyle tanımlar. Bu belge ayrıca gerçek ödeme, stok ve üyelik için kalan işleri açıklar.
 
 ## Proje ve derleme
 
-Node.js 22+ ile `site/` içinde çalışın. `node tools/validate-catalog.mjs` veriyi denetler. `node build.mjs` hedefi silip `dist/` oluşturur. Ayrı önizleme için `--out=preview` kullanın. `node --test` mevcut çıktıyı okur. `DIST=preview` çıktı dizinini, `WIDTHS=320,360` Chrome taşma testinin genişliklerini seçer.
+Node.js 22.16+ ile `site/` içinde çalışın. `node tools/validate-catalog.mjs` veriyi denetler. `node build.mjs` hedefi silip `dist/` oluşturur. `npm run start:server` ayrı `dist-server/` çıktısını kullanır. `node --test` mevcut çıktıyı okur. `DIST=preview` çıktı dizinini, `WIDTHS=320,360` Chrome taşma testinin genişliklerini seçer.
 
 - `src/data/` içinde katalog, çeviriler, görsel kayıtları ve mağaza ayarları bulunur. `public/` statik dosyaları, `src/templates/` HTML’i, `src/css/` stilleri içerir.
 - `src/js/store.js`, `card.js` ve `app.js` tek pakete girer. Üst düzey adları benzersiz tutun. `test/` kaynak, sözleşme ve derlenmiş sayfa testlerini içerir.
@@ -12,7 +12,7 @@ Node.js 22+ ile `site/` içinde çalışın. `node tools/validate-catalog.mjs` v
 
 ## Veri katmanı
 
-`createStorage(backend)` mevcut imzayı korur. Parametresiz çağrı localStorage açar, erişim engelliyse bellek kullanır. HTTP geçişinde aynı fabrikada `createStoreRepository(apiAdapter)` döndürün. Ağ kodunu bu adaptörde tutun.
+`createStorage(backend)` yerel modda localStorage açar, erişim engelliyse bellek kullanır. Sunucu modunda `src/js/remote.js` içindeki `createRemoteStorage()` aynı `createStoreRepository` arayüzünü sağlar. `GET /state` ilk görünümü tek yanıtta getirir. Yazmalar sırayla uygulanır. Çakışmada sunucu verisi tekrar okunur.
 
 | Bugünkü anahtar | Değer | API karşılığı |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Yerel sepet son okumadan sonra değişmişse `saveCart` false döndürür. Sepet
 - Numaralı üründe `sizes: [{ size, stockStatus }]` bulunur. Boş liste numaraların doğrulanmadığını gösterir ve ürünü satışa kapatır. Numara ürün sayfasında seçilir, karttaki + ürün sayfasına götürür. Sepet ve sipariş satırında kimlik `urun~numara` olur, örneğin `birkenstock-boston~42`. Her numara ayrı stok kodu ve ayrı satırdır. Ürünün kendi `stockStatus` değeri `out_of_stock` ise bütün numaralar kapanır. `lineBlock(product, size)` ham katalog kaydıyla da çalışır ve canlı kuralları uygular. Sunucu numarasız, bilinmeyen veya stokta olmayan satırı reddetsin.
 - Statik sayfa stoğu derleme anına aittir. Stok değişince sayfaları yenileyin ve `POST /orders` sırasında yeniden denetleyin.
 
-## Sepet, fiyat ve ödeme
+## Sepet, fiyat ve ödeme için üretim hedefleri
 
 1. Aynı ürün tek satırdır. `setQty` en çok 10 kabul eder, 0 satırı siler. API’ye yalnız 1–10 tam sayı gönderin. Silmek için satırı PUT listesinden çıkarın. Sunucu tekrarlı, bilinmeyen veya stok dışı ürünleri reddetsin.
 2. Sunucu `GET /products/{id}/price`, `GET /cart/totals` ve sipariş sırasında fiyatı KDV dahil EUR sentiyle hesaplasın. `dealIds` katalog sırasını ve kategorileri kullanarak her gün en fazla altı `deal:true` ürünü seçer. Bugün tarayıcı saati kullanılır. Üretimde Europe/Amsterdam gece yarısını esas alın. Birim fiyat `Math.floor(price * 85 / 500) * 5` olur. Normal fiyatın %85’ini aşağı yönde 5 sentin katına yuvarlayın. Böylece indirim en az %15 olur. Örneğin 109 sentlik Fanta 90 sente iner. `list` yalnız karşılaştırma içindir. `savings` toplamdan tekrar düşülmez.

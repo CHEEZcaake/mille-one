@@ -431,3 +431,26 @@ export function createStoreRepository(adapter, device = storeLocalAdapter(storeB
     saveCoupon: value => save('coupon', storeCouponCode(value))
   }
 }
+
+// Preview delivery calendar shared by the browser and the server.
+function storeClosedDay(d) {
+  const y = d.getFullYear(), k = `${d.getMonth()}-${d.getDate()}`, f = Math.floor
+  if (!d.getDay() || ['0-1', '11-25', '11-26'].includes(k)) return true
+  if (k === (new Date(y, 3, 27).getDay() ? '3-27' : '3-26')) return true
+  // Easter Monday, Ascension Day and Whit Monday.
+  const g = y % 19, c = f(y / 100), h = (c - f(c / 4) - f((8 * c + 13) / 25) + 19 * g + 15) % 30
+  const i = h - f(h / 28) * (1 - f(29 / (h + 1)) * f((21 - g) / 11))
+  const l = i - (y + f(y / 4) + i + 2 - c + f(c / 4)) % 7, m = 3 + f((l + 40) / 44)
+  const easter = new Date(y, m - 1, l + 28 - 31 * f(m / 4))
+  return [1, 39, 50].includes(Math.round((new Date(y, d.getMonth(), d.getDate()) - easter) / 864e5))
+}
+
+export function deliveryDate(days, now = new Date()) {
+  const date = new Date(now)
+  if (date.getHours() >= 23) date.setDate(date.getDate() + 1)
+  while (days > 0) {
+    date.setDate(date.getDate() + 1)
+    if (!storeClosedDay(date)) days--
+  }
+  return date
+}

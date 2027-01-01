@@ -1,5 +1,16 @@
 /dist/
 /dist-pages/
+/dist-server/
+/var/
+/test/.db-*/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.sql.gz
+/backups/
 /test/.chrome-*/
 node_modules/
 __pycache__/

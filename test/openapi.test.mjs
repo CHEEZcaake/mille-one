@@ -76,6 +76,41 @@ test('OpenAPI references and examples resolve to compatible schemas', () => {
     assert.ok(api.paths[path], path)
 })
 
+test('preview API describes guest sessions, revision checks and pending orders', () => {
+  const paths = api.paths
+  assert.deepEqual(paths['/health'].get.security, [])
+  assert.deepEqual(paths['/state'].get.security, [{ session: [] }, {}])
+  assert.ok(paths['/state'].get.responses[200].headers['Set-Cookie'])
+  assert.ok(paths['/session'].post.responses[501])
+  assert.ok(paths['/session'].delete.responses[204].headers['Set-Cookie'])
+  for (const [path, methods] of Object.entries(paths)) {
+    for (const [method, operation] of Object.entries(methods)) {
+      if (operation.security?.length === 0) continue
+      const success = Object.entries(operation.responses).find(([code]) => code.startsWith('2'))
+      assert.ok(success?.[1].headers?.ETag, path)
+      if (method === 'get') continue
+      const params = operation.parameters.map(p => p.$ref ? resolve(p.$ref) : p)
+      const names = ['Origin', 'If-Match', 'X-Mille-Request']
+      if (path === '/orders') names.push('X-Mille-Total', 'Idempotency-Key')
+      for (const name of names) {
+        assert.ok(params.some(p => p.in === 'header' && p.required && p.name === name), path + ' ' + name)
+      }
+    }
+  }
+  const state = media(paths['/state'].get.responses[200]).example
+  const payment = media(paths['/orders'].post.responses[201]).example
+  const account = media(paths['/account'].get.responses[200]).example
+  assert.equal(account.name, null)
+  assert.equal(account.email, null)
+  assert.equal(payment.redirectUrl, null)
+  assert.equal(payment.status, 'pending')
+  assert.deepEqual(media(paths['/orders/{nr}'].get.responses[200]).example, payment)
+  const order = { ...payment.order, status: payment.status }
+  assert.ok(matches(schemas.State, { ...state, orders: [order] }))
+  assert.equal(matches(schemas.StateOrder, { ...order, status: 'paid' }), false)
+  assert.equal(matches(schemas.StateOrder, { ...order, email: 'test@example.org' }), false)
+})
+
 test('catalog, priceOf, coupon, totals and order examples match store.js', () => {
   const now = new Date(2026, 11, 30, 12)
   const response = (path, method = 'get', code = 200) => media(api.paths[path][method].responses[code]).example

@@ -2,12 +2,49 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Millé One",
-    "version": "1.0.0",
-    "description": "Önerilen JSON API. Tutarlar KDV dahil EUR senti. Sunucu misafire de oturum verir. Hatalar 400, 401, 403, 404, 409, 422 veya 429 dönebilir."
+    "version": "1.1.0",
+    "description": "SQLite önizleme API’si yalnız misafir oturumlarıyla çalışır. Tutarlar KDV dahil EUR senti cinsindendir. Yazma istekleri aynı kaynaktan gelmeli ve boş gövdeli DELETE dahil Content-Type application/json taşımalıdır. Gövde sınırı 32 KiB. Eksik If-Match için 428, eski sürüm için 409 döner. Oturum süresi dolarsa GET /state yeni oturum açar. Hesap girişi ve gerçek ödeme için önerilen şemalar henüz kullanılmıyor."
   },
   "servers": [{"url":"/api/v1"}],
   "security": [{"session":[]}],
   "paths": {
+    "/health": {
+      "get": {
+        "summary": "Önizleme sunucusunun durumunu oku",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Sunucu istek alıyor",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Health"},"example":{"status":"ok","mode":"preview"}}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/state": {
+      "get": {
+        "summary": "Gerekirse misafir oturumu oluştur ve oturumun verilerini getir",
+        "security": [{"session":[]},{}],
+        "responses": {
+          "200": {
+            "description": "Sipariş özetleri durum bilgisi içerir. İlk yazmada bu yanıtın ETag değerini kullanın.",
+            "headers": {
+              "ETag": {"$ref":"#/components/headers/Revision"},
+              "Set-Cookie": {"$ref":"#/components/headers/SessionCookie"}
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/State"},
+                "example": {"cart":[],"favs":[],"postcode":null,"coupon":null,"orders":[],"revision":0}
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
     "/products": {
       "get": {
         "summary": "Katalog sırasıyla ürünler",
@@ -110,7 +147,7 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "schema": {"type":"string","minLength":1},
+            "schema": {"type":"string","minLength":1,"maxLength":200},
             "example": "racewagen"
           },
           {
@@ -140,10 +177,8 @@
           "200": {
             "description": "Oturum sepeti",
             "headers": {
-              "Set-Cookie": {
-                "description": "Oturum yoksa misafir için __Host-mille çerezi oluşturulur. Secure, HttpOnly, SameSite=Lax ve Path=/ kullanılır.",
-                "schema": {"type":"string"}
-              }
+              "ETag": {"$ref":"#/components/headers/Revision"},
+              "Set-Cookie": {"$ref":"#/components/headers/SessionCookie"}
             },
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Cart"},"example":[{"id":"brio-racewagen","qty":2}]}
@@ -154,7 +189,11 @@
       },
       "put": {
         "summary": "Sepeti tümüyle değiştir",
-        "parameters": [],
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -164,6 +203,7 @@
         "responses": {
           "200": {
             "description": "Sepeti tümüyle değiştir",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Cart"},"example":[{"id":"brio-racewagen","qty":2}]}
             }
@@ -187,6 +227,7 @@
         "responses": {
           "200": {
             "description": "Kupon ve teslimat dahil hesap",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {
                 "schema": {"$ref":"#/components/schemas/Totals"},
@@ -248,6 +289,7 @@
         "responses": {
           "200": {
             "description": "Etkin kod, yoksa boş kod",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Coupon"},"example":{"ok":false,"code":"","pct":0}}
             }
@@ -257,7 +299,11 @@
       },
       "put": {
         "summary": "İlk sipariş hakkını kontrol et ve uygula",
-        "parameters": [],
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
         "requestBody": {
           "required": true,
           "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Code"},"example":{"code":"mille10"}}}
@@ -265,6 +311,7 @@
         "responses": {
           "200": {
             "description": "İlk sipariş hakkını kontrol et ve uygula",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Coupon"},"example":{"ok":true,"code":"MILLE10","pct":10}}
             }
@@ -274,14 +321,25 @@
       },
       "delete": {
         "summary": "Kuponu kaldır",
-        "parameters": [],
-        "responses": {"204":{"description":"Kuponu kaldır"},"default":{"$ref":"#/components/responses/Error"}}
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
+        "responses": {
+          "204": {"description":"Kupon kaldırıldı","headers":{"ETag":{"$ref":"#/components/headers/Revision"}}},
+          "default": {"$ref":"#/components/responses/Error"}
+        }
       }
     },
     "/delivery": {
       "post": {
-        "summary": "Posta kodunu oturuma kaydet ve taşıyıcı seçeneklerini hesapla",
-        "parameters": [],
+        "summary": "Posta kodunu kaydet ve tahmini teslimat seçeneklerini hesapla",
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -293,7 +351,8 @@
         },
         "responses": {
           "200": {
-            "description": "Posta kodunu oturuma kaydet ve taşıyıcı seçeneklerini hesapla",
+            "description": "Posta kodunu kaydet ve tahmini teslimat seçeneklerini hesapla",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Options"}}}
           },
           "default": {"$ref":"#/components/responses/Error"}
@@ -307,6 +366,7 @@
         "responses": {
           "200": {
             "description": "Son sipariş önce, yalnız oturum sahibinin kayıtları",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {
                 "schema": {"$ref":"#/components/schemas/Orders"},
@@ -328,13 +388,25 @@
         }
       },
       "post": {
-        "summary": "Sepeti yeniden doğrula ve ödeme başlat",
+        "summary": "Sepeti doğrula ve bekleyen bir deneme siparişi kaydet",
+        "description": "Ödeme başlatılmaz, sepet korunur. Aynı oturumda aynı anahtar, form ve toplamla tekrar istek yapmak aynı siparişi döndürür. Farklı içerikle anahtar tekrar kullanılırsa 409 döner.",
         "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"},
+          {
+            "name": "X-Mille-Total",
+            "in": "header",
+            "required": true,
+            "description": "Gösterilen teslimat seçeneği için GET /cart/totals yanıtındaki toplam sent tutarı",
+            "schema": {"type":"integer","minimum":0},
+            "example": 2557
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "schema": {"type":"string","minLength":1},
+            "schema": {"type":"string","pattern":"^[A-Za-z0-9_.:-]{1,128}$"},
             "example": "checkout-demo-01"
           }
         ],
@@ -358,10 +430,11 @@
         },
         "responses": {
           "201": {
-            "description": "Sepeti yeniden doğrula ve ödeme başlat",
+            "description": "Bekleyen deneme siparişi kaydedildi",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {
-                "schema": {"$ref":"#/components/schemas/Payment"},
+                "schema": {"$ref":"#/components/schemas/PreviewPayment"},
                 "example": {
                   "order": {
                     "nr": "M1-TEST01",
@@ -373,17 +446,17 @@
                     "lines": [{"id":"brio-racewagen","qty":2}]
                   },
                   "status": "pending",
-                  "redirectUrl": "https://example.org/pay/demo"
+                  "redirectUrl": null
                 }
               }
             }
           },
           "409": {
-            "description": "Fiyat, stok veya teslimat değişti. Sepeti yenileyip tekrar onay alın.",
+            "description": "Sepet veya toplam değişti ya da aynı istek anahtarı farklı içerikle kullanıldı.",
             "content": {
               "application/json": {
                 "schema": {"$ref":"#/components/schemas/Problem"},
-                "example": {"code":"cart_changed","message":"Sepet değişti."}
+                "example": {"code":"cart_changed","message":"cart changed"}
               }
             }
           },
@@ -393,7 +466,7 @@
     },
     "/orders/{nr}": {
       "get": {
-        "summary": "Sipariş ve ödeme durumu",
+        "summary": "Oturum sahibinin deneme siparişi ve durumu",
         "parameters": [
           {
             "name": "nr",
@@ -405,10 +478,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Sipariş ve ödeme durumu",
+            "description": "Oturum sahibinin deneme siparişi ve durumu",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {
-                "schema": {"$ref":"#/components/schemas/Payment"},
+                "schema": {"$ref":"#/components/schemas/PreviewPayment"},
                 "example": {
                   "order": {
                     "nr": "M1-TEST01",
@@ -419,7 +493,7 @@
                     "eta": "2027-01-04T12:00:00Z",
                     "lines": [{"id":"brio-racewagen","qty":2}]
                   },
-                  "status": "paid",
+                  "status": "pending",
                   "redirectUrl": null
                 }
               }
@@ -436,10 +510,11 @@
         "responses": {
           "200": {
             "description": "Oturum profili",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {
-                "schema": {"$ref":"#/components/schemas/Account"},
-                "example": {"name":"Test","email":"test@example.org","postcode":"1234 AB"}
+                "schema": {"$ref":"#/components/schemas/GuestAccount"},
+                "example": {"name":null,"email":null,"postcode":"1234 AB"}
               }
             }
           },
@@ -449,25 +524,17 @@
     },
     "/session": {
       "post": {
-        "summary": "Oturum aç ve Set-Cookie ile kimliği yenile",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {"$ref":"#/components/schemas/Login"},
-              "example": {"email":"test@example.org","password":"example-only"}
-            }
-          }
-        },
+        "summary": "Hesap girişi önizlemede kapalı",
+        "description": "Parola göndermeyin. Misafir oturumu açmak için GET /state kullanın.",
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"}
+        ],
         "responses": {
-          "200": {
-            "description": "Oturum aç ve Set-Cookie ile kimliği yenile",
+          "501": {
+            "description": "Önizlemede yalnız misafir oturumu var",
             "content": {
-              "application/json": {
-                "schema": {"$ref":"#/components/schemas/Account"},
-                "example": {"name":"Test","email":"test@example.org","postcode":"1234 AB"}
-              }
+              "application/json": {"schema":{"$ref":"#/components/schemas/Problem"},"example":{"code":"guest_only","message":"guest only"}}
             }
           },
           "default": {"$ref":"#/components/responses/Error"}
@@ -476,8 +543,21 @@
       },
       "delete": {
         "summary": "Oturumu sonlandır",
-        "parameters": [],
-        "responses": {"204":{"description":"Oturumu sonlandır"},"default":{"$ref":"#/components/responses/Error"}}
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
+        "responses": {
+          "204": {
+            "description": "Oturum ve ona bağlı deneme siparişleri silindi",
+            "headers": {
+              "ETag": {"$ref":"#/components/headers/Revision"},
+              "Set-Cookie": {"description":"Oturum çerezi Max-Age=0 ile silinir.","schema":{"type":"string"}}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
       }
     },
     "/favorites": {
@@ -487,6 +567,7 @@
         "responses": {
           "200": {
             "description": "Favori kimlikleri",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Favorites"},"example":["brio-racewagen"]}
             }
@@ -496,7 +577,11 @@
       },
       "put": {
         "summary": "Favorileri tümüyle değiştir",
-        "parameters": [],
+        "parameters": [
+          {"$ref":"#/components/parameters/Origin"},
+          {"$ref":"#/components/parameters/MilleRequest"},
+          {"$ref":"#/components/parameters/IfMatch"}
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -506,6 +591,7 @@
         "responses": {
           "200": {
             "description": "Favorileri tümüyle değiştir",
+            "headers": {"ETag":{"$ref":"#/components/headers/Revision"}},
             "content": {
               "application/json": {"schema":{"$ref":"#/components/schemas/Favorites"},"example":["brio-racewagen"]}
             }
@@ -516,19 +602,99 @@
     }
   },
   "components": {
-    "securitySchemes": {"session":{"type":"apiKey","in":"cookie","name":"__Host-mille"}},
+    "securitySchemes": {
+      "session": {"type":"apiKey","in":"cookie","name":"__Host-mille","description":"Yerel HTTP önizlemesinde çerezin adı mille-local olur."}
+    },
+    "parameters": {
+      "Origin": {
+        "name": "Origin", "in": "header", "required": true,
+        "description": "Tarayıcının gönderdiği kaynak PUBLIC_ORIGIN ile aynı olmalı.",
+        "schema": {"type":"string","format":"uri"}, "example": "http://127.0.0.1:4180"
+      },
+      "MilleRequest": {
+        "name": "X-Mille-Request", "in": "header", "required": true,
+        "schema": {"type":"string","const":"1"}, "example": "1"
+      },
+      "IfMatch": {
+        "name": "If-Match", "in": "header", "required": true,
+        "description": "Son oturum yanıtının ETag değeri. Sürüm çakışırsa GET /state ile yenileyin.",
+        "schema": {"$ref":"#/components/schemas/RevisionTag"}, "example": "\"0\""
+      }
+    },
+    "headers": {
+      "Revision": {
+        "description": "Çift tırnaklı oturum sürümü. Sepet, kupon, favoriler, posta kodu ve siparişler aynı sürümü paylaşır.",
+        "schema": {"$ref":"#/components/schemas/RevisionTag"}
+      },
+      "SessionCookie": {
+        "description": "Yeni oturumda çerez 30 gün geçerlidir. HttpOnly, SameSite=Lax ve Path=/ kullanılır. HTTPS üzerinde __Host-mille ve Secure, yerel HTTP adresinde mille-local kullanılır.",
+        "schema": {"type":"string"}
+      }
+    },
     "responses": {
       "Error": {
         "description": "İstek reddedildi",
         "content": {
           "application/json": {
             "schema": {"$ref":"#/components/schemas/Problem"},
-            "example": {"code":"invalid_qty","message":"Adet 1–10 olmalı."}
+            "example": {"code":"invalid_line","message":"invalid line"}
           }
         }
       }
     },
     "schemas": {
+      "RevisionTag": {"type":"string","pattern":"^\"[0-9]+\"$"},
+      "Health": {
+        "type": "object", "additionalProperties": false,
+        "required": ["status","mode"],
+        "properties": {"status":{"type":"string","const":"ok"},"mode":{"type":"string","const":"preview"}}
+      },
+      "State": {
+        "type": "object", "additionalProperties": false,
+        "required": ["cart","favs","postcode","coupon","orders","revision"],
+        "properties": {
+          "cart": {"$ref":"#/components/schemas/Cart"},
+          "favs": {"$ref":"#/components/schemas/Favorites"},
+          "postcode": {"$ref":"#/components/schemas/Account/properties/postcode"},
+          "coupon": {"oneOf":[{"type":"string","const":"MILLE10"},{"type":"null"}]},
+          "orders": {"type":"array","items":{"$ref":"#/components/schemas/StateOrder"}},
+          "revision": {"type":"integer","minimum":0}
+        }
+      },
+      "StateOrder": {
+        "type": "object", "additionalProperties": false,
+        "required": ["nr","date","total","delivery","pay","eta","lines","status"],
+        "properties": {
+          "nr": {"$ref":"#/components/schemas/Order/properties/nr"},
+          "date": {"$ref":"#/components/schemas/Order/properties/date"},
+          "total": {"$ref":"#/components/schemas/Order/properties/total"},
+          "delivery": {"$ref":"#/components/schemas/Order/properties/delivery"},
+          "pay": {"$ref":"#/components/schemas/Order/properties/pay"},
+          "point": {"$ref":"#/components/schemas/Order/properties/point"},
+          "eta": {"$ref":"#/components/schemas/Order/properties/eta"},
+          "lines": {"$ref":"#/components/schemas/Order/properties/lines"},
+          "status": {"type":"string","const":"pending"}
+        },
+        "oneOf": [{"$ref":"#/components/schemas/Order/oneOf/0"},{"$ref":"#/components/schemas/Order/oneOf/1"}]
+      },
+      "PreviewPayment": {
+        "type": "object", "additionalProperties": false,
+        "required": ["order","status","redirectUrl"],
+        "properties": {
+          "order": {"$ref":"#/components/schemas/Order"},
+          "status": {"type":"string","const":"pending"},
+          "redirectUrl": {"type":"null"}
+        }
+      },
+      "GuestAccount": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","email","postcode"],
+        "properties": {
+          "name": {"type":"null"},
+          "email": {"type":"null"},
+          "postcode": {"$ref":"#/components/schemas/Account/properties/postcode"}
+        }
+      },
       "Id": {"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"},
       "Size": {"type":"string","pattern":"^[\\p{L}\\p{N}.,/ -]+$"},
       "Sku": {"description":"Ürün kimliği. Numaralı üründe kimlik~numara, örneğin birkenstock-boston~42.","type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*(?:~[\\p{L}\\p{N}.,/ -]+)?$"},
@@ -780,6 +946,7 @@
       },
       "Orders": {"type":"array","items":{"$ref":"#/components/schemas/Order"}},
       "Payment": {
+        "description": "Canlı mağaza için önerilen şema. Önizlemede bu yanıt veya istek kullanılmaz.",
         "type": "object",
         "additionalProperties": false,
         "required": ["order","status","redirectUrl"],
@@ -791,6 +958,7 @@
       },
       "Favorites": {"type":"array","items":{"$ref":"#/components/schemas/Id"},"uniqueItems":true},
       "Account": {
+        "description": "Canlı mağaza için önerilen şema. Önizlemede bu yanıt veya istek kullanılmaz.",
         "type": "object",
         "additionalProperties": false,
         "required": ["name","email","postcode"],
@@ -801,6 +969,7 @@
         }
       },
       "Login": {
+        "description": "Canlı mağaza için önerilen şema. Önizlemede bu yanıt veya istek kullanılmaz.",
         "type": "object",
         "additionalProperties": false,
         "required": ["email","password"],
