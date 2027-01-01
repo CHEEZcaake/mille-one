@@ -28,6 +28,18 @@ test('launch checks identify sample prices and outstanding photo replacements', 
   for (const id of PHOTOS_TO_REPLACE) assert.ok(missing.includes('fotoğraf: ' + id))
 })
 
+test('manufacturer photos awaiting permission block a live build, including alternate views', () => {
+  const missing = missingForLaunch(PRODUCTS)
+  for (const [id, shots] of Object.entries(PHOTOS)) {
+    assert.equal(missing.includes('fotoğraf izni: ' + id), shots.some(shot => shot.permissionPending), id)
+    for (const shot of shots.filter(shot => shot.permissionPending)) {
+      assert.match(shot.imageUrl, /^https:\/\//)
+      assert.match(shot.sourceUrl, /^https:\/\//)
+      assert.doesNotMatch(shot.license, /CC BY/i)
+    }
+  }
+})
+
 test('photo files belong to the product and both image sizes exist', () => {
   for (const { id, gtin } of PRODUCTS) {
     for (const { file, sourceUrl } of PHOTOS[id]) {

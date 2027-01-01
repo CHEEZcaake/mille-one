@@ -1,3 +1,5 @@
+import { PHOTOS } from './photos.mjs'
+
 // Mağazanın gerçek bilgileri. Boş alanlar sitede görünmez; `node build.mjs --live` hepsi dolmadan çalışmaz.
 export const COMPANY = {
   legalName: '', // ticaret unvanı
@@ -20,7 +22,6 @@ export const BACKEND_READY = false;
 
 // Yayından önce tedarikçi fotoğrafıyla değişecek görseller. Nedenleri docs/GORSEL_REHBERI.md içinde.
 export const PHOTOS_TO_REPLACE = [
-  'heinz-ketchup', // kapağında başka bir sitenin filigranı var
   'moccamaster', // fotoğraf K741.64B, satılan model KBG 741 AO
 ];
 
@@ -35,4 +36,7 @@ export const missingForLaunch = (products = []) => [
   ...products.filter(p => (p.condition ?? 'new') !== 'new' && !p.conditionNote).map(p => `ürün durumu notu: ${p.id}`),
   ...products.filter(p => (p.condition ?? 'new') !== 'new' && p.ownPhoto !== true).map(p => `satılan parçanın fotoğrafı: ${p.id}`),
   ...PHOTOS_TO_REPLACE.map(id => `fotoğraf: ${id}`),
+  ...Object.entries(PHOTOS)
+    .filter(([, shots]) => shots.some(shot => shot.permissionPending))
+    .map(([id]) => `fotoğraf izni: ${id}`),
 ];
