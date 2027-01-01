@@ -1,0 +1,5 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 66, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "kanken", "x": -13, "y": 3, "kesit": 4},
+  {"id": "birkenstock-boston", "x": 16.5, "y": 2, "boy": 12, "kesit": 3},
+  {"id": "rayban-clubmaster", "x": -1, "y": -10, "boy": 5.5, "kesit": 4}]}

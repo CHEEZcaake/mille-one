@@ -1,0 +1,4 @@
+{"boyut":[1200,1200],"zemin":"#9ed8c2","duvar":"#a9dfca","pencere":true,"kamera":{"gen":80,"taban":1.35,"egim":2},"arka":11,"pencere_ust":106,
+ "urunler":[{"id":"dyson-vis-nav","x":-18.5,"y":5,"kaldir":62,"kesit":4,"gecir":0.73},
+ {"id":"roomba-780","x":18.5,"y":4.6,"kaldir":62,"kesit":2,"gecir":0.73}],
+ "aksesuar":[]}

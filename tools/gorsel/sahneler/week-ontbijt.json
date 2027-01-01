@@ -1,0 +1,9 @@
+{"boyut": [1200, 1200], "zemin": "#fcc338", "duvar": "#ffcb4b", "pencere": true, "kamera": {"gen": 44, "taban": 0.66, "egim": 9},
+ "urunler": [
+  {"id": "de-aroma-rood", "x": -14.5, "y": 0, "don": 16},
+  {"id": "oatly-barista", "x": -4.2, "y": 3, "kesit": 6},
+  {"id": "nutella", "x": 5.6, "y": -0.5, "kesit": 2.4},
+  {"id": "bonne-maman", "x": 14.8, "y": 0.5, "kesit": 2.4}],
+ "aksesuar": [
+  {"tur": "cekirdek", "x": -13, "y": -6.2, "n": 46, "yayil": 3.6, "yayil_y": 1.2},
+  {"tur": "findik", "x": 7, "y": -6.5, "n": 7, "yayil": 2.4, "yayil_y": 0.8}]}

@@ -1,0 +1,6 @@
+{"boyut": [1100, 800], "saydam": true, "kamera": {"gen": 72, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "ps5", "x": -23, "y": 3, "kesit": 4},
+  {"id": "xbox-series-x", "x": 22, "y": 3, "kesit": 6},
+  {"id": "switch-oled", "x": 1, "y": 8},
+  {"id": "dualsense-black", "x": -5, "y": -8, "kesit": 3}]}

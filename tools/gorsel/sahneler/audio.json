@@ -1,0 +1,4 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 33, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "airpods-max", "x": -5.5, "y": 1, "kesit": 3},
+  {"id": "homepod-mini", "x": 9.5, "y": -2, "kesit": 2}]}

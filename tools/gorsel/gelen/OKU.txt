@@ -1,0 +1,3 @@
+Tedarikçiden gelen görseli buraya {ürün kimliği}.png veya .jpg adıyla koy (örnek: nutella.png). Kimlik src/data/copy.mjs içindeki addır.
+Sonra: python uret.py --gelen nutella
+En iyi dosya: saydam PNG veya beyaz zeminli fotoğraf, uzun kenar en az 1500 piksel, üzerinde filigran yok.

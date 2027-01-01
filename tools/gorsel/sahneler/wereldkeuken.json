@@ -1,0 +1,5 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 39, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "maldon", "x": -12.5, "y": 0, "don": 16},
+  {"id": "kikkoman", "x": -2.6, "y": -2, "kesit": 2.4},
+  {"id": "conimex-kroepoek", "x": 9.5, "y": 1.5, "kesit": 3}]}

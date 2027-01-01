@@ -1,0 +1,8 @@
+{"boyut": [1200, 1200], "zemin": "#7f63f4", "duvar": "#8d73ff", "pencere": true, "kamera": {"gen": 80, "taban": 0.66, "egim": 9},
+ "urunler": [
+  {"id": "ps5", "x": -22, "y": 2, "kesit": 4},
+  {"id": "xbox-series-x", "x": 23, "y": 3, "kesit": 6},
+  {"id": "switch-oled", "x": 0.5, "y": 2, "kaldir": 8},
+  {"id": "dualsense-black", "x": 2, "y": -14, "kesit": 3}],
+ "aksesuar": [
+  {"tur": "silindir", "x": 0.5, "y": 2, "cap": 29, "boy": 8}]}

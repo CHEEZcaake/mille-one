@@ -1,0 +1,4 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 84, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "kitchenaid-artisan", "x": -19.5, "y": 0, "kesit": 4},
+  {"id": "moccamaster", "x": 18.5, "y": 0, "kesit": 6}]}

@@ -1,0 +1,4 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 62, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "moccamaster", "x": -9, "y": 2, "kesit": 6},
+  {"id": "de-aroma-rood", "x": 18.5, "y": -1, "don": 16}]}

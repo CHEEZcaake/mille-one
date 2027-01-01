@@ -1,0 +1,8 @@
+{"boyut": [1200, 1200], "zemin": "#d9a06c", "duvar": "#e2ad7b", "pencere": true, "kamera": {"gen": 72, "taban": 0.66, "egim": 9},
+ "urunler": [
+  {"id": "moccamaster", "x": -13, "y": 3, "kesit": 6},
+  {"id": "oatly-barista", "x": 19, "y": 4, "kesit": 6},
+  {"id": "de-aroma-rood", "x": 10.5, "y": -3, "don": 16},
+  {"id": "lotus-speculoos", "x": 24, "y": -7, "boy": 12, "kesit": 6}],
+ "aksesuar": [
+  {"tur": "cekirdek", "x": -8, "y": -10, "n": 80, "yayil": 8, "yayil_y": 1.7}]}

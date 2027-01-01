@@ -1,0 +1,4 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 47, "taban": 0.86, "egim": 21},
+ "urunler": [
+  {"id": "lego-london-bus", "golge_kutu": {"en": 29, "der": 10, "boy": 17, "don": 38, "dx": 2, "dy": 12}, "x": -6.5, "y": 0},
+  {"id": "rubiks-cube", "golge_kutu": {"en": 5.7, "der": 5.7, "boy": 5.7, "don": 40, "dx": 0, "dy": 4}, "x": 14.5, "y": -3}]}

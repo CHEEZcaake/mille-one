@@ -1,0 +1,8 @@
+# Python 3.13. Sanal ortama kur: python -m venv <klasör> ; <klasör>/Scripts/python -m pip install -r gereksinim.txt
+bpy==5.3.1
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+rembg==2.0.99
+scipy==1.18.1

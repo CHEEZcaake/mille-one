@@ -1,0 +1,7 @@
+{"boyut": [1200, 1200], "zemin": "#ff9d86", "duvar": "#ffab97", "pencere": true, "kamera": {"gen": 38, "taban": 0.65, "egim": 9},
+ "urunler": [
+  {"id": "airpods-max", "x": -6.5, "y": 0, "kaldir": 4, "kesit": 3},
+  {"id": "airpods-pro", "x": 10.5, "y": -3.5, "kesit": 3}],
+ "aksesuar": [
+  {"tur": "silindir", "x": -6.5, "y": 0, "cap": 20, "boy": 4},
+  {"tur": "kemer", "x": 7, "y": 14, "en": 18, "boy": 26, "der": 2}]}

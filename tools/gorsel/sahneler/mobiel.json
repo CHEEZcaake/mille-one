@@ -1,0 +1,4 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 29, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "iphone-15-pro", "x": -6.5, "y": 0, "kesit": 5},
+  {"id": "kindle-paperwhite", "x": 5.5, "y": 0.5, "kesit": 6}]}

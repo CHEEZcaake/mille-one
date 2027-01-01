@@ -1,0 +1,3 @@
+{"boyut":[640,440],"saydam":"duvar","kamera":{"gen":80,"taban":1.75,"egim":2},"arka":11,
+ "urunler":[{"id":"dyson-vis-nav","x":-18.5,"y":5,"kaldir":54,"kesit":4,"gecir":0.73},
+ {"id":"roomba-780","x":18.5,"y":4.6,"kaldir":54,"kesit":2,"gecir":0.73}]}

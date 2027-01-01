@@ -1,0 +1,8 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 45, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "de-aroma-rood", "x": -14.5, "y": 0, "don": 16},
+  {"id": "oatly-barista", "x": -4.4, "y": 3, "kesit": 6},
+  {"id": "nutella", "x": 5.6, "y": -0.5, "kesit": 2.4},
+  {"id": "bonne-maman", "x": 14.6, "y": 0.5, "kesit": 2.4}],
+ "aksesuar": [
+  {"tur": "cekirdek", "x": -10, "y": -5.4, "n": 26, "yayil": 3.2, "yayil_y": 0.8}]}

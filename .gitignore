@@ -1,0 +1,16 @@
+/dist/
+/test/.chrome-*/
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+
+# Local originals and supplier deliveries
+/tools/gorsel/kaynak/
+/tools/gorsel/gelen/*
+!/tools/gorsel/gelen/OKU.txt

@@ -1,0 +1,27 @@
+// Marka logoları: public/img/brands. Kaynak Wikimedia Commons, telif açısından kamu malı; marka hakları sahiplerinindir.
+// Listede olmayan marka sitede adıyla yazılır.
+export const LOGOS = {
+  "Apple": {"file": "apple.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg"},
+  "Casio": {"file": "casio.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Casio_logo.svg"},
+  "Philips": {"file": "philips.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Philips_logo.svg"},
+  "Sony": {"file": "sony.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sony_logo.svg"},
+  "Amazon": {"file": "amazon.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amazon_logo.svg"},
+  "Dyson": {"file": "dyson.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dyson_logo.svg"},
+  "Nintendo": {"file": "nintendo.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nintendo.svg"},
+  "LEGO": {"file": "lego.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:LEGO_logo.svg"},
+  "Nutella": {"file": "nutella.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nutella_logo.svg"},
+  "Fanta": {"file": "fanta.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fanta_2023.svg"},
+  "Coca-Cola": {"file": "coca-cola.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coca-Cola_logo.svg"},
+  "Heinz": {"file": "heinz.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Heinz_logo.svg"},
+  "Oatly": {"file": "oatly.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oatly_logo.svg"},
+  "Barilla": {"file": "barilla.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barilla_logo.svg"},
+  "Lay's": {"file": "lay-s.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lay%27s_logo_2019.svg"},
+  "Ray-Ban": {"file": "ray-ban.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ray-Ban_logo.svg"},
+  "Birkenstock": {"file": "birkenstock.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Birkenstock_logo.svg"},
+  "JBL": {"file": "jbl.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:JBL-Logo.svg"},
+  "GoPro": {"file": "gopro.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:GoPro_logo.svg"},
+  "Microsoft": {"file": "microsoft.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Microsoft_logo_%282012%29.svg"},
+  "Fujifilm": {"file": "fujifilm.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fujifilm_logo.svg"},
+  "Nerf": {"file": "nerf.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nerf_logo.svg"},
+  "Victorinox": {"file": "victorinox.svg", "license": "Public domain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Victorinox_Logo.svg"},
+};

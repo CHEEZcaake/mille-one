@@ -1,0 +1,5 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 62, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "kanken", "x": -11.5, "y": 3, "kesit": 4},
+  {"id": "jbl-flip-3", "x": 16, "y": 1, "kesit": 2.4},
+  {"id": "gopro-hero9", "x": 14, "y": -9}]}

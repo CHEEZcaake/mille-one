@@ -1,0 +1,6 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 40, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "pringles-original", "x": -13.2, "y": 1},
+  {"id": "fanta-orange", "x": -4.2, "y": 0},
+  {"id": "heinz-ketchup", "x": 4.6, "y": 0, "kesit": 3},
+  {"id": "rubiks-cube", "golge_kutu": {"en": 5.7, "der": 5.7, "boy": 5.7, "don": 40, "dx": 0, "dy": 4}, "x": 14, "y": -2}]}

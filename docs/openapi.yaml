@@ -1,0 +1,820 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Millé One",
+    "version": "1.0.0",
+    "description": "Önerilen JSON API. Tutarlar KDV dahil EUR senti. Sunucu misafire de oturum verir. Hatalar 400, 401, 403, 404, 409, 422 veya 429 dönebilir."
+  },
+  "servers": [{"url":"/api/v1"}],
+  "security": [{"session":[]}],
+  "paths": {
+    "/products": {
+      "get": {
+        "summary": "Katalog sırasıyla ürünler",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Katalog sırasıyla ürünler",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Products"}}}
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "security": []
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "summary": "Varyant ayrıntısı",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {"$ref":"#/components/schemas/Id"},
+            "example": "brio-racewagen"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Varyant ayrıntısı",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Product"},
+                "example": {
+                  "checkedAt": "2026-12-30",
+                  "gtin": null,
+                  "list": null,
+                  "stockStatus": "unknown",
+                  "condition": "new",
+                  "deal": false,
+                  "isNew": false,
+                  "id": "brio-racewagen",
+                  "cat": "speelgoed",
+                  "brand": "BRIO",
+                  "goesWith": [],
+                  "best": 36,
+                  "express": false,
+                  "model": "Race Car",
+                  "variant": "30077 · Blue",
+                  "specs": {
+                    "type": {"nl":"Modelauto","en":"Model car"},
+                    "color": {"nl":"Blauw","en":"Blue"},
+                    "hubs": {"nl":"Zwart","en":"Black"},
+                    "tyres": {"nl":"Wit","en":"White"}
+                  },
+                  "sourceUrl": "https://www.kayes.co.uk/brio21.pdf#page=70",
+                  "price": 1199,
+                  "priceCheckedAt": "2026-12-30",
+                  "priceSourceUrl": "https://www.dezonnewijzer.com/product/brio-racewagen-blauw/"
+                }
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "security": []
+      }
+    },
+    "/products/{id}/price": {
+      "get": {
+        "summary": "Günlük fırsat dahil fiyat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {"$ref":"#/components/schemas/Id"},
+            "example": "brio-racewagen"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Günlük fırsat dahil fiyat",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Quote"},
+                "example": {"price":1199,"regular":1199,"list":null,"offPct":0,"isDeal":false}
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "security": []
+      }
+    },
+    "/search": {
+      "get": {
+        "summary": "Yerelleştirilmiş arama, uygunluk sırasıyla katalog kayıtları",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {"type":"string","minLength":1},
+            "example": "racewagen"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {"type":"string","enum":["nl","en"]},
+            "example": "nl"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Yerelleştirilmiş arama, uygunluk sırasıyla katalog kayıtları",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Products"}}}
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "security": []
+      }
+    },
+    "/cart": {
+      "get": {
+        "summary": "Oturum sepeti",
+        "security": [{"session":[]},{}],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Oturum sepeti",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Oturum yoksa misafir için __Host-mille çerezi oluşturulur. Secure, HttpOnly, SameSite=Lax ve Path=/ kullanılır.",
+                "schema": {"type":"string"}
+              }
+            },
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Cart"},"example":[{"id":"brio-racewagen","qty":2}]}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "summary": "Sepeti tümüyle değiştir",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {"schema":{"$ref":"#/components/schemas/Cart"},"example":[{"id":"brio-racewagen","qty":2}]}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sepeti tümüyle değiştir",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Cart"},"example":[{"id":"brio-racewagen","qty":2}]}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/cart/totals": {
+      "get": {
+        "summary": "Kupon ve teslimat dahil hesap",
+        "parameters": [
+          {
+            "name": "delivery",
+            "in": "query",
+            "required": true,
+            "schema": {"type":"string","enum":["home","pickup"]},
+            "example": "home"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kupon ve teslimat dahil hesap",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Totals"},
+                "example": {
+                  "lines": [
+                    {
+                      "product": {
+                        "checkedAt": "2026-12-30",
+                        "gtin": null,
+                        "list": null,
+                        "stockStatus": "unknown",
+                        "condition": "new",
+                        "deal": false,
+                        "isNew": false,
+                        "id": "brio-racewagen",
+                        "cat": "speelgoed",
+                        "brand": "BRIO",
+                        "goesWith": [],
+                        "best": 36,
+                        "express": false,
+                        "model": "Race Car",
+                        "variant": "30077 · Blue",
+                        "specs": {
+                          "type": {"nl":"Modelauto","en":"Model car"},
+                          "color": {"nl":"Blauw","en":"Blue"},
+                          "hubs": {"nl":"Zwart","en":"Black"},
+                          "tyres": {"nl":"Wit","en":"White"}
+                        },
+                        "sourceUrl": "https://www.kayes.co.uk/brio21.pdf#page=70",
+                        "price": 1199,
+                        "priceCheckedAt": "2026-12-30",
+                        "priceSourceUrl": "https://www.dezonnewijzer.com/product/brio-racewagen-blauw/"
+                      },
+                      "qty": 2,
+                      "unit": 1199,
+                      "lineTotal": 2398,
+                      "isDeal": false
+                    }
+                  ],
+                  "count": 2,
+                  "subtotal": 2398,
+                  "savings": 0,
+                  "discount": 240,
+                  "shipping": 399,
+                  "total": 2557,
+                  "toFree": 502
+                }
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/cart/coupon": {
+      "get": {
+        "summary": "Etkin kod, yoksa boş kod",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Etkin kod, yoksa boş kod",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Coupon"},"example":{"ok":false,"code":"","pct":0}}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "summary": "İlk sipariş hakkını kontrol et ve uygula",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Code"},"example":{"code":"mille10"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "İlk sipariş hakkını kontrol et ve uygula",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Coupon"},"example":{"ok":true,"code":"MILLE10","pct":10}}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "delete": {
+        "summary": "Kuponu kaldır",
+        "parameters": [],
+        "responses": {"204":{"description":"Kuponu kaldır"},"default":{"$ref":"#/components/responses/Error"}}
+      }
+    },
+    "/delivery": {
+      "post": {
+        "summary": "Posta kodunu oturuma kaydet ve taşıyıcı seçeneklerini hesapla",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/Delivery"},
+              "example": {"postcode":"1234 AB","delivery":"pickup"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Posta kodunu oturuma kaydet ve taşıyıcı seçeneklerini hesapla",
+            "content": {"application/json":{"schema":{"$ref":"#/components/schemas/Options"}}}
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "summary": "Son sipariş önce, yalnız oturum sahibinin kayıtları",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Son sipariş önce, yalnız oturum sahibinin kayıtları",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Orders"},
+                "example": [
+                  {
+                    "nr": "M1-TEST01",
+                    "date": "2026-12-30T09:00:00Z",
+                    "total": 2557,
+                    "delivery": "home",
+                    "pay": "ideal",
+                    "eta": "2027-01-04T12:00:00Z",
+                    "lines": [{"id":"brio-racewagen","qty":2}]
+                  }
+                ]
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "post": {
+        "summary": "Sepeti yeniden doğrula ve ödeme başlat",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {"type":"string","minLength":1},
+            "example": "checkout-demo-01"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/Checkout"},
+              "example": {
+                "name": "Test",
+                "email": "test@example.org",
+                "postcode": "1234 AB",
+                "houseNumber": "1",
+                "street": "Teststraat",
+                "city": "Utrecht",
+                "delivery": "home",
+                "pay": "ideal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sepeti yeniden doğrula ve ödeme başlat",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Payment"},
+                "example": {
+                  "order": {
+                    "nr": "M1-TEST01",
+                    "date": "2026-12-30T09:00:00Z",
+                    "total": 2557,
+                    "delivery": "home",
+                    "pay": "ideal",
+                    "eta": "2027-01-04T12:00:00Z",
+                    "lines": [{"id":"brio-racewagen","qty":2}]
+                  },
+                  "status": "pending",
+                  "redirectUrl": "https://example.org/pay/demo"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fiyat, stok veya teslimat değişti. Sepeti yenileyip tekrar onay alın.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Problem"},
+                "example": {"code":"cart_changed","message":"Sepet değişti."}
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/orders/{nr}": {
+      "get": {
+        "summary": "Sipariş ve ödeme durumu",
+        "parameters": [
+          {
+            "name": "nr",
+            "in": "path",
+            "required": true,
+            "schema": {"type":"string","minLength":1},
+            "example": "M1-TEST01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sipariş ve ödeme durumu",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Payment"},
+                "example": {
+                  "order": {
+                    "nr": "M1-TEST01",
+                    "date": "2026-12-30T09:00:00Z",
+                    "total": 2557,
+                    "delivery": "home",
+                    "pay": "ideal",
+                    "eta": "2027-01-04T12:00:00Z",
+                    "lines": [{"id":"brio-racewagen","qty":2}]
+                  },
+                  "status": "paid",
+                  "redirectUrl": null
+                }
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/account": {
+      "get": {
+        "summary": "Oturum profili",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Oturum profili",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Account"},
+                "example": {"name":"Test","email":"test@example.org","postcode":"1234 AB"}
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    },
+    "/session": {
+      "post": {
+        "summary": "Oturum aç ve Set-Cookie ile kimliği yenile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref":"#/components/schemas/Login"},
+              "example": {"email":"test@example.org","password":"example-only"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Oturum aç ve Set-Cookie ile kimliği yenile",
+            "content": {
+              "application/json": {
+                "schema": {"$ref":"#/components/schemas/Account"},
+                "example": {"name":"Test","email":"test@example.org","postcode":"1234 AB"}
+              }
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        },
+        "security": []
+      },
+      "delete": {
+        "summary": "Oturumu sonlandır",
+        "parameters": [],
+        "responses": {"204":{"description":"Oturumu sonlandır"},"default":{"$ref":"#/components/responses/Error"}}
+      }
+    },
+    "/favorites": {
+      "get": {
+        "summary": "Favori kimlikleri",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Favori kimlikleri",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Favorites"},"example":["brio-racewagen"]}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      },
+      "put": {
+        "summary": "Favorileri tümüyle değiştir",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {"schema":{"$ref":"#/components/schemas/Favorites"},"example":["brio-racewagen"]}
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Favorileri tümüyle değiştir",
+            "content": {
+              "application/json": {"schema":{"$ref":"#/components/schemas/Favorites"},"example":["brio-racewagen"]}
+            }
+          },
+          "default": {"$ref":"#/components/responses/Error"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"session":{"type":"apiKey","in":"cookie","name":"__Host-mille"}},
+    "responses": {
+      "Error": {
+        "description": "İstek reddedildi",
+        "content": {
+          "application/json": {
+            "schema": {"$ref":"#/components/schemas/Problem"},
+            "example": {"code":"invalid_qty","message":"Adet 1–10 olmalı."}
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Id": {"type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+      "Size": {"type":"string","pattern":"^[\\p{L}\\p{N}.,/ -]+$"},
+      "Sku": {"description":"Ürün kimliği. Numaralı üründe kimlik~numara, örneğin birkenstock-boston~42.","type":"string","pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*(?:~[\\p{L}\\p{N}.,/ -]+)?$"},
+      "StockStatus": {"type":"string","enum":["unknown","in_stock","out_of_stock"]},
+      "Localized": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nl","en"],
+        "properties": {"nl":{"type":"string","minLength":1},"en":{"type":"string","minLength":1}}
+      },
+      "Product": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "cat",
+          "brand",
+          "model",
+          "variant",
+          "specs",
+          "goesWith",
+          "best",
+          "stockStatus",
+          "condition",
+          "deal",
+          "isNew",
+          "express",
+          "sourceUrl",
+          "checkedAt",
+          "price",
+          "list",
+          "priceSourceUrl",
+          "priceCheckedAt"
+        ],
+        "properties": {
+          "id": {"$ref":"#/components/schemas/Id"},
+          "cat": {"$ref":"#/components/schemas/Id"},
+          "brand": {"type":"string","minLength":1},
+          "model": {"type":"string","minLength":1},
+          "variant": {"type":"string","minLength":1},
+          "gtin": {"oneOf":[{"type":"string","pattern":"^(?:[0-9]{8}|[0-9]{12,14})$"},{"type":"null"}]},
+          "specs": {
+            "type": "object",
+            "minProperties": 4,
+            "maxProperties": 10,
+            "properties": {"condition":{"$ref":"#/components/schemas/Localized"}},
+            "additionalProperties": {"oneOf":[{"type":"string","minLength":1},{"$ref":"#/components/schemas/Localized"}]}
+          },
+          "goesWith": {"type":"array","items":{"$ref":"#/components/schemas/Id"},"uniqueItems":true,"maxItems":6},
+          "best": {"type":"integer","minimum":1,"maximum":100},
+          "stockStatus": {"$ref":"#/components/schemas/StockStatus"},
+          "condition": {"type":"string","enum":["new","used","refurbished"]},
+          "conditionNote": {"description":"Satılan ikinci el veya yenilenmiş parçanın doğrulanmış kusurları ve kutu içeriği.","oneOf":[{"$ref":"#/components/schemas/Localized"},{"type":"null"}]},
+          "ownPhoto": {"type":"boolean","description":"Yeni olmayan üründe fotoğraflar satılan parçanın kendisine aitse true."},
+          "sizes": {
+            "description": "Yalnız numaralı ürünlerde bulunur. Boş liste, numaraların doğrulanmadığını ve ürünün satışa kapalı olduğunu gösterir.",
+            "type": "array",
+            "items": {"type":"object","additionalProperties":false,"required":["size","stockStatus"],"properties":{"size":{"$ref":"#/components/schemas/Size"},"stockStatus":{"$ref":"#/components/schemas/StockStatus"}}}
+          },
+          "deal": {"type":"boolean"},
+          "isNew": {"type":"boolean"},
+          "express": {"type":"boolean"},
+          "sourceUrl": {"type":"string","format":"uri","pattern":"^https?://"},
+          "checkedAt": {"type":"string","format":"date"},
+          "price": {"type":"integer","minimum":1},
+          "list": {"oneOf":[{"type":"integer","minimum":1},{"type":"null"}]},
+          "priceIsSample": {"type":"boolean"},
+          "priceSourceUrl": {"oneOf":[{"type":"string","format":"uri","pattern":"^https?://"},{"type":"null"}]},
+          "priceCheckedAt": {"oneOf":[{"type":"string","format":"date"},{"type":"null"}]}
+        },
+        "oneOf": [
+          {
+            "required": ["priceIsSample"],
+            "properties": {"priceIsSample":{"const":true},"priceSourceUrl":{"type":"null"},"priceCheckedAt":{"type":"null"}}
+          },
+          {
+            "properties": {
+              "priceIsSample": {"const":false},
+              "priceSourceUrl": {"type":"string","format":"uri","pattern":"^https?://"},
+              "priceCheckedAt": {"type":"string","format":"date"}
+            }
+          }
+        ]
+      },
+      "Products": {"type":"array","items":{"$ref":"#/components/schemas/Product"}},
+      "Quote": {
+        "description": "For a daily deal, price in EUR cents is floor(regular * 85 / 500) * 5. Rounding down to five cents guarantees at least 15% off regular. Cart and order lines use the same unit price.",
+        "examples": [{"price":90,"regular":109,"list":null,"offPct":17,"isDeal":true}],
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["price","regular","list","offPct","isDeal"],
+        "properties": {
+          "price": {"type":"integer","minimum":0},
+          "regular": {"type":"integer","minimum":1},
+          "list": {"oneOf":[{"type":"integer","minimum":1},{"type":"null"}]},
+          "offPct": {"type":"integer","minimum":0,"maximum":100},
+          "isDeal": {"type":"boolean"}
+        }
+      },
+      "Line": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id","qty"],
+        "properties": {"id":{"$ref":"#/components/schemas/Sku"},"qty":{"type":"integer","minimum":1,"maximum":10}}
+      },
+      "Cart": {
+        "type": "array",
+        "items": {"$ref":"#/components/schemas/Line"},
+        "description": "Her id bir kez yer alır. Sıfır adet için satırı çıkarın."
+      },
+      "Coupon": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ok","code","pct"],
+        "properties": {"ok":{"type":"boolean"},"code":{"type":"string"},"pct":{"type":"integer","enum":[0,10]}},
+        "oneOf": [
+          {"properties":{"ok":{"const":true},"code":{"const":"MILLE10"},"pct":{"const":10}}},
+          {"properties":{"ok":{"const":false},"pct":{"const":0}}}
+        ]
+      },
+      "Code": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "properties": {"code":{"type":"string","minLength":1}}
+      },
+      "Totals": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lines","count","subtotal","savings","discount","shipping","total","toFree"],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["product","qty","unit","lineTotal","isDeal"],
+              "dependentRequired": {"id":["size"],"size":["id"]},
+              "description": "Numaralı üründe id ve size zorunludur. Diğer ürünlerde ikisi de yazılmaz.",
+              "oneOf": [
+                {"required":["id","size"],"properties":{"product":{"type":"object","required":["sizes"]}}},
+                {"not":{"required":["id"]},"properties":{"product":{"type":"object","not":{"required":["sizes"]}}}}
+              ],
+              "properties": {
+                "product": {"$ref":"#/components/schemas/Product"},
+                "id": {"$ref":"#/components/schemas/Sku"},
+                "size": {"$ref":"#/components/schemas/Size"},
+                "qty": {"type":"integer","minimum":1,"maximum":10},
+                "unit": {"type":"integer","minimum":0},
+                "lineTotal": {"type":"integer","minimum":0},
+                "isDeal": {"type":"boolean"}
+              }
+            }
+          },
+          "count": {"type":"integer","minimum":0},
+          "subtotal": {"type":"integer","minimum":0},
+          "savings": {"type":"integer","minimum":0},
+          "discount": {"type":"integer","minimum":0,"maximum":2000},
+          "shipping": {"type":"integer","minimum":0},
+          "total": {"type":"integer","minimum":0},
+          "toFree": {"type":"integer","minimum":0}
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["postcode","delivery"],
+        "properties": {
+          "postcode": {"type":"string","pattern":"^[1-9][0-9]{3} [A-Z]{2}$"},
+          "delivery": {"type":"string","enum":["home","pickup"]}
+        }
+      },
+      "Options": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eta","points","totals"],
+        "properties": {
+          "eta": {"type":"string","format":"date-time"},
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id","name","address"],
+              "properties": {
+                "id": {"type":"string","minLength":1},
+                "name": {"type":"string","minLength":1},
+                "address": {"type":"string","minLength":1}
+              }
+            }
+          },
+          "totals": {"$ref":"#/components/schemas/Totals"}
+        }
+      },
+      "Phone": {"type":"string","pattern":"^(?:$|\\+?[0-9]{7,15}$)"},
+      "AddressText": {"type":"string","pattern":"\\p{L}.*\\p{L}"},
+      "Checkout": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name","email","postcode","houseNumber","street","city","delivery","pay"],
+            "properties": {
+              "name": {"type":"string","minLength":1},
+              "email": {"type":"string","format":"email"},
+              "phone": {"$ref":"#/components/schemas/Phone"},
+              "postcode": {"type":"string","pattern":"^[1-9][0-9]{3} [A-Z]{2}$"},
+              "houseNumber": {"type":"string","pattern":"^[0-9]"},
+              "street": {"$ref":"#/components/schemas/AddressText"},
+              "city": {"$ref":"#/components/schemas/AddressText"},
+              "delivery": {"type":"string","enum":["home"]},
+              "pay": {"type":"string","enum":["ideal","card","paypal","later"]}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name","email","postcode","delivery","point","pay"],
+            "properties": {
+              "name": {"type":"string","minLength":1},
+              "email": {"type":"string","format":"email"},
+              "phone": {"$ref":"#/components/schemas/Phone"},
+              "postcode": {"type":"string","pattern":"^[1-9][0-9]{3} [A-Z]{2}$"},
+              "delivery": {"type":"string","enum":["pickup"]},
+              "point": {"type":"string","minLength":1},
+              "pay": {"type":"string","enum":["ideal","card","paypal","later"]}
+            }
+          }
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nr","date","total","delivery","pay","eta","lines"],
+        "properties": {
+          "nr": {"type":"string","minLength":1},
+          "date": {"type":"string","format":"date-time"},
+          "total": {"type":"integer","minimum":0},
+          "delivery": {"type":"string","enum":["home","pickup"]},
+          "pay": {"type":"string","enum":["ideal","card","paypal","later"]},
+          "point": {"type":"string","minLength":1},
+          "eta": {"type":"string","format":"date-time"},
+          "lines": {"type":"array","items":{"$ref":"#/components/schemas/Line"},"minItems":1}
+        },
+        "oneOf": [
+          {"properties":{"delivery":{"type":"string","enum":["pickup"]}},"required":["point"]},
+          {"properties":{"delivery":{"type":"string","enum":["home"]}},"not":{"required":["point"]}}
+        ]
+      },
+      "Orders": {"type":"array","items":{"$ref":"#/components/schemas/Order"}},
+      "Payment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order","status","redirectUrl"],
+        "properties": {
+          "order": {"$ref":"#/components/schemas/Order"},
+          "status": {"type":"string","enum":["pending","paid","authorized","failed","cancelled","refunded"]},
+          "redirectUrl": {"oneOf":[{"type":"string","format":"uri","pattern":"^https://"},{"type":"null"}]}
+        }
+      },
+      "Favorites": {"type":"array","items":{"$ref":"#/components/schemas/Id"},"uniqueItems":true},
+      "Account": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name","email","postcode"],
+        "properties": {
+          "name": {"type":"string","minLength":1},
+          "email": {"type":"string","format":"email"},
+          "postcode": {"oneOf":[{"type":"string","pattern":"^[1-9][0-9]{3} [A-Z]{2}$"},{"type":"null"}]}
+        }
+      },
+      "Login": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email","password"],
+        "properties": {
+          "email": {"type":"string","format":"email"},
+          "password": {"type":"string","minLength":1,"writeOnly":true}
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code","message"],
+        "properties": {"code":{"type":"string","minLength":1},"message":{"type":"string","minLength":1}}
+      }
+    }
+  }
+}

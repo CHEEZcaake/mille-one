@@ -1,0 +1,5 @@
+{"boyut": [640, 440], "saydam": true, "kamera": {"gen": 38, "taban": 0.92, "egim": 9},
+ "urunler": [
+  {"id": "oatly-barista", "x": -9.5, "y": 2, "kesit": 6},
+  {"id": "nutella", "x": 1.5, "y": -1, "kesit": 2.4},
+  {"id": "bonne-maman", "x": 11, "y": 0, "kesit": 2.4}]}
